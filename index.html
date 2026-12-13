@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Trace a QNX SDP 8.0 startup wait to its source line. Compare a proposed change and two timestamp logs locally.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; font-src 'self' file:; connect-src 'self'; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Bootlane · QNX 8.0 startup analyzer</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="parse.js" defer></script>
+<script src="analysis.js" defer></script>
+<script src="stamps.js" defer></script>
+<script src="series.js" defer></script>
+<script src="bench.js" defer></script>
+<script src="workbench.js" defer></script>
+<script src="logs.js" defer></script>
+<script src="repeats.js" defer></script>
+<script src="lab.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" class="sprite" aria-hidden="true"><defs>
+<symbol viewBox="0 0 24 24" id="i-code"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-chart"><path d="M4 3v17h17M7 7h10M7 12h6M7 17h13"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-book"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-help"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3v.2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-doc"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-down"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-open"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-reset"><path d="M3 4v6h6M4 10a8 8 0 1 1 2 8"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-save"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-edit"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-arrow"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-play"><path d="M6 4v16l14-8z"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-swap"><path d="M4 7h16l-4-4M20 17H4l4 4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-warn"><path d="m12 3 10 18H2zM12 9v5m0 3v.2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-info"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-ok"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-close"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-signal"><path d="M2 16h5V7h10v9h5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-local"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+</defs></svg>
+<header class="top">
+ <div class="shell topInner">
+  <a href="#startup" class="wordmark"><img src="mark.svg" alt="" width="36" height="36">Bootlane</a>
+  <nav aria-label="Workspace">
+   <a href="#startup"><svg><use href="#i-signal"/></svg>Startup</a>
+   <a href="#logs"><svg><use href="#i-chart"/></svg>Compare logs</a>
+   <a href="#lab"><svg><use href="#i-book"/></svg>Codelab</a>
+  </nav>
+  <div class="topEnd"><span class="version">QNX SDP 8.0</span><button class="quiet" id="help"><svg><use href="#i-help"/></svg>Guide</button></div>
+ </div>
+</header>
+<main class="shell" id="main">
+ <noscript>Enable JavaScript to run the analysis in this browser.</noscript>
+ <section id="startup" aria-label="Startup script analysis" hidden>
+  <div class="toolbar">
+   <div class="sourceChoice">
+    <details class="menu" id="sampleMenu">
+     <summary><svg><use href="#i-doc"/></svg><span id="fileLabel">kiosk.build</span><svg><use href="#i-down"/></svg></summary>
+     <div class="menuBody">
+      <div class="menuCaption">Practice scripts</div>
+      <button data-sample="kiosk"><b>kiosk.build</b>Launch order</button>
+      <button data-sample="overlap"><b>storage.build</b>Overlapping work</button>
+      <button data-sample="network"><b>network.build</b>Interface readiness</button>
+      <button data-sample="timeout"><b>encoder.build</b>Polling interval</button>
+      <div class="menuCaption">Official QNX board files</div>
+      <button data-sample="rpi4"><b>rpi4.build</b>Raspberry Pi 4</button>
+      <button data-sample="rpi5"><b>rpi5.build</b>Raspberry Pi 5</button>
+     </div>
+    </details>
+    <span id="fileKind">Example</span>
+   </div>
+   <div class="barActions">
+    <input type="file" id="choose" aria-label="Select a local file" hidden>
+    <button class="outline" id="open"><svg><use href="#i-open"/></svg>Open file</button>
+    <button class="quiet" id="undo" disabled><svg><use href="#i-reset"/></svg>Undo</button>
+    <details class="menu right" id="saveMenu">
+     <summary class="solid"><svg><use href="#i-save"/></svg>Export<svg><use href="#i-down"/></svg></summary>
+     <div class="menuBody">
+      <button id="saveSrc">Download source copy</button>
+      <button id="saveReport">Download JSON report</button>
+      <button id="print">Print analysis</button>
+     </div>
+    </details>
+   </div>
+  </div>
+  <div id="previewBar" class="previewBar" hidden>
+   <div><b>Preview only</b><span id="moveSummary"></span></div>
+   <div><button class="outline" id="discard">Discard</button><button class="solid" id="accept"><svg><use href="#i-ok"/></svg>Keep change</button></div>
+  </div>
+  <div class="workspace">
+   <section class="editor pane" aria-label="Source file">
+    <div class="subhead">
+     <h2><svg><use href="#i-code"/></svg>Source</h2>
+     <label class="mode"><span class="sr">Input mode</span>
+      <select id="mode"><option value="auto">Auto</option><option value="build">Buildfile</option><option value="script">Script</option></select>
+     </label>
+     <button class="quiet" id="edit"><svg><use href="#i-edit"/></svg>Edit</button>
+    </div>
+    <div class="sourceBody" id="sourceBody">
+     <div id="source" aria-label="Read-only source with selectable line numbers" tabindex="0"></div>
+     <textarea id="editor" aria-label="Edit source text" wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" hidden></textarea>
+    </div>
+    <div class="editorFoot"><span id="sourceMeta"></span><div id="legend"><span class="key origin"></span>Launch<span class="key waits"></span>Wait</div>
+     <div id="editActions" hidden><button id="cancel" class="quiet">Cancel</button><button id="apply" class="solid">Analyze <svg><use href="#i-arrow"/></svg></button></div>
+    </div>
+   </section>
+   <div class="reading">
+    <section class="scope" aria-label="Startup waits">
+     <div class="readout">
+      <div><div class="meterTitle" id="meterTitle"></div><div id="duration" class="duration"></div></div>
+      <div class="switch" role="group" aria-label="Timeline mode"><button id="model">Model</button><button id="limits">Limits</button></div>
+     </div>
+     <div id="traces" class="traces"></div>
+     <div class="scopeCaption" id="scopeCaption"></div>
+    </section>
+    <section class="evidence pane" id="detail" aria-label="Selected path"></section>
+    <details class="issues pane" id="issues">
+     <summary><span id="issueSummary">Findings</span><svg><use href="#i-down"/></svg></summary>
+     <div id="issueList"></div>
+    </details>
+   </div>
+  </div>
+ </section>
+ <section id="logs" aria-label="Compare timestamp logs" hidden>
+  <div class="sectionIntro"><div><h1>Compare boot logs</h1><p id="logHint">Measure from the same event in each run. Paste one QNX <code>timestamp</code> log per side.</p></div>
+  <div class="barActions"><button class="outline" id="resetLogs">Load example</button><button class="solid" id="saveLogs"><svg><use href="#i-save"/></svg>Export JSON</button></div></div>
+  <div class="switch logModes" role="group" aria-label="Capture mode">
+   <button id="oneBoot" aria-pressed="true">Single boots</button>
+   <button id="manyBoots" aria-pressed="false">Repeated boots</button>
+  </div>
+  <div id="logPair">
+   <div class="logPanes" id="logPanes"></div>
+  <div class="logControls"><label>From<select id="from"></select></label><svg><use href="#i-arrow"/></svg><label>To<select id="to"></select></label>
+   <button class="quiet" id="autoLogs">Auto anchors</button></div>
+  <section class="pane" id="logResults" aria-label="Elapsed time by checkpoint"></section>
+  <div id="logNotes"></div>
+  </div>
+  <div id="seriesView" hidden>
+   <div class="logPanes" id="seriesGroups"></div>
+   <div class="logControls">
+    <label>From<select id="sFrom"></select></label><svg><use href="#i-arrow"/></svg><label>To<select id="sTo"></select></label>
+    <label>Deadline (ms)<input id="sLimit" value="1300" inputmode="decimal" maxlength="17" autocomplete="off"></label>
+   </div>
+   <div id="seriesResult" class="pane" role="region" aria-label="Stats for repeated boots" aria-live="polite"></div>
+   <p class="seriesNote">One file per boot. Keep reset type, board and workload fixed. The slowest observed run gives no upper bound for future boots.</p>
+  </div>
+ </section>
+ <section id="lab" aria-label="Hands-on codelab" hidden></section>
+ <div class="endline"><span><svg><use href="#i-local"/></svg>Analysis stays in your browser</span><a href="#lab">Learn with a sample <svg><use href="#i-arrow"/></svg></a><a href="https://github.com/daaimengermengzhu/bootlane" rel="noreferrer" target="_blank">Source &amp; CLI ↗</a></div>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle">
+ <div class="modalBar"><h2 id="modalTitle"></h2><button class="quiet" aria-label="Close dialog" id="close"><svg><use href="#i-close"/></svg></button></div>
+ <div class="modalContent" id="modalContent" tabindex="0" role="region" aria-labelledby="modalTitle"></div>
+ <div class="modalActions" id="modalActions"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
