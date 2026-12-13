@@ -1,0 +1,9 @@
+*.log
+.env*
+node_modules/
+*.sarif
+.DS_Store
+.idea/
+*.tmp
+local/
+*.zip

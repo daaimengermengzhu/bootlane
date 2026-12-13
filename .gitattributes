@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.woff2 -text
+*.png -text
+samples/rpi4/rpi4.build -text
+samples/rpi5/rpi5.build -text
+samples/LICENSE.txt -text
